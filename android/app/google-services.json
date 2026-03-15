@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "90717624341",
+    "project_id": "connection-ad4fe",
+    "storage_bucket": "connection-ad4fe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:90717624341:android:f706a95e27df8e5212961c",
+        "android_client_info": {
+          "package_name": "com.example.connection"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "90717624341-r813hgq7r3f8rbbfog4dvtn7aecji6ii.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.connection",
+            "certificate_hash": "66c81fdb4923cd03318a9faaae5545c86aaf5b70"
+          }
+        },
+        {
+          "client_id": "90717624341-vonq4vjik0hc1n749jtqnggk9pdvjohk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4n1Lw_jdDUriAwgCz3Pr5loCkka_eqFA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "90717624341-vonq4vjik0hc1n749jtqnggk9pdvjohk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:90717624341:android:75457423a712975e12961c",
+        "android_client_info": {
+          "package_name": "com.example.leplusplus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "90717624341-vonq4vjik0hc1n749jtqnggk9pdvjohk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4n1Lw_jdDUriAwgCz3Pr5loCkka_eqFA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "90717624341-vonq4vjik0hc1n749jtqnggk9pdvjohk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
