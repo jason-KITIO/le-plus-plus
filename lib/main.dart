@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:leplusplus/screens/onboarding/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
-import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/auth/login_screen.dart';
 import 'screens/home/home_screen.dart';
-import 'screens/auth/auth_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,12 +72,10 @@ class AuthWrapper extends StatelessWidget {
             if (authSnapshot.hasData) {
               return const HomeScreen();
             }
-            
             if (firstTimeSnapshot.data == true) {
               return const OnboardingScreen();
             }
-
-            return const AuthScreen();
+            return const LoginScreen();
           },
         );
       },

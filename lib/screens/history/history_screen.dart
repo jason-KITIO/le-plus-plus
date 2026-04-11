@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
+import '../../services/database_service.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final dbService = DatabaseService();
+
     return Scaffold(
       backgroundColor: const Color(0xFF1A0F0C),
       body: Container(
@@ -22,15 +27,43 @@ class HistoryScreen extends StatelessWidget {
             children: [
               _buildHeader(context),
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  itemCount: 10, // Mock data count
-                  itemBuilder: (context, index) {
-                    return _buildHistoryItem(
-                      isWin: index % 3 == 0,
-                      date: "1${index} Oct 2023",
-                      mode: index.isEven ? "Partie Rapide" : "Tournoi",
-                      points: index % 3 == 0 ? "+450" : "-150",
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: dbService.gameHistory,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator(color: Color(0xFFC5A358)));
+                    }
+
+                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.history, size: 64, color: Colors.white.withValues(alpha: 0.1)),
+                            const SizedBox(height: 16),
+                            const Text(
+                              "Aucune partie jouée pour le moment",
+                              style: TextStyle(color: Colors.white38, fontSize: 16),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      itemCount: snapshot.data!.docs.length,
+                      itemBuilder: (context, index) {
+                        var doc = snapshot.data!.docs[index];
+                        var data = doc.data() as Map<String, dynamic>;
+                        
+                        return _buildHistoryItem(
+                          isWin: data['isWin'] ?? false,
+                          timestamp: data['timestamp'] as Timestamp?,
+                          mode: data['mode'] ?? "Partie Classique",
+                          score: data['score'] ?? 0,
+                        );
+                      },
                     );
                   },
                 ),
@@ -68,18 +101,23 @@ class HistoryScreen extends StatelessWidget {
 
   Widget _buildHistoryItem({
     required bool isWin,
-    required String date,
+    required Timestamp? timestamp,
     required String mode,
-    required String points,
+    required int score,
   }) {
+    String dateStr = "Date inconnue";
+    if (timestamp != null) {
+      dateStr = DateFormat('dd MMM yyyy HH:mm').format(timestamp.toDate());
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.3),
+        color: Colors.black.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: isWin ? Colors.green.withOpacity(0.2) : Colors.red.withOpacity(0.2),
+          color: isWin ? Colors.green.withValues(alpha: 0.2) : Colors.red.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -88,7 +126,7 @@ class HistoryScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isWin ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+              color: isWin ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -108,22 +146,22 @@ class HistoryScreen extends StatelessWidget {
                     color: isWin ? Colors.green : Colors.red,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
-                    fontSize: 12,
+                    fontSize: 10,
                   ),
                 ),
                 Text(
-                  mode,
+                  mode.toUpperCase(),
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  date,
+                  dateStr,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.4),
-                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.4),
+                    fontSize: 11,
                   ),
                 ),
               ],
@@ -133,7 +171,7 @@ class HistoryScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                points,
+                "$score",
                 style: TextStyle(
                   color: isWin ? const Color(0xFFC5A358) : Colors.white70,
                   fontSize: 18,
@@ -141,7 +179,7 @@ class HistoryScreen extends StatelessWidget {
                 ),
               ),
               const Text(
-                "JETONS",
+                "POINTS",
                 style: TextStyle(
                   color: Colors.white24,
                   fontSize: 10,

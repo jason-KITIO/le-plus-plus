@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../components/bottom_navbar.dart';
+import '../../services/database_service.dart';
 import '../history/history_screen.dart';
 import '../achievements/achievements_screen.dart';
 import '../friends/friends_screen.dart';
@@ -11,57 +13,10 @@ import '../settings/settings_screen.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  void _showLogoutConfirmation(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFF1A0F0C),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFC5A358), width: 1),
-          ),
-          title: const Text(
-            "Déconnexion",
-            style: TextStyle(color: Color(0xFFC5A358), fontFamily: 'Serif'),
-          ),
-          content: const Text(
-            "Êtes-vous sûr de vouloir quitter la table ?",
-            style: TextStyle(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("ANNULER", style: TextStyle(color: Colors.white38)),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(context); // Close dialog
-                await FirebaseAuth.instance.signOut();
-                if (context.mounted) {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => const AuthScreen()),
-                    (route) => false,
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC5A358),
-                foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text("SE DÉCONNECTER", style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final dbService = DatabaseService();
 
     return Scaffold(
       backgroundColor: const Color(0xFF1A0F0C),
@@ -76,23 +31,33 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(context, user),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 25),
-                  children: [
-                    _buildProfileInfo(user),
-                    const SizedBox(height: 30),
-                    _buildStatsGrid(),
-                    const SizedBox(height: 30),
-                    _buildMenuSection(context),
-                  ],
-                ),
-              ),
-              const BottomNavbar(currentIndex: 2),
-            ],
+          child: StreamBuilder<DocumentSnapshot>(
+            stream: dbService.userData,
+            builder: (context, snapshot) {
+              Map<String, dynamic> data = {};
+              if (snapshot.hasData && snapshot.data!.exists) {
+                data = snapshot.data!.data() as Map<String, dynamic>;
+              }
+
+              return Column(
+                children: [
+                  _buildHeader(context, user),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 25),
+                      children: [
+                        _buildProfileInfo(user, data),
+                        const SizedBox(height: 30),
+                        _buildStatsGrid(data),
+                        const SizedBox(height: 30),
+                        _buildMenuSection(context),
+                      ],
+                    ),
+                  ),
+                  const BottomNavbar(currentIndex: 2),
+                ],
+              );
+            }
           ),
         ),
       ),
@@ -128,7 +93,11 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileInfo(User? user) {
+  Widget _buildProfileInfo(User? user, Map<String, dynamic> data) {
+    String username = data['username'] ?? user?.email?.split('@')[0].toUpperCase() ?? "JOUEUR";
+    int rank = data['rank'] ?? 7;
+    String status = data['status'] ?? "MEMBRE VIP OR";
+
     return Column(
       children: [
         Stack(
@@ -145,16 +114,16 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFC5A358).withOpacity(0.3),
+                    color: const Color(0xFFC5A358).withValues(alpha: 0.3),
                     blurRadius: 15,
                     spreadRadius: 2,
                   )
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  "#7",
-                  style: TextStyle(
+                  "#$rank",
+                  style: const TextStyle(
                     color: Colors.black87,
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
@@ -174,7 +143,7 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 15),
         Text(
-          user?.email?.split('@')[0].toUpperCase() ?? "JOUEUR",
+          username,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 22,
@@ -182,9 +151,9 @@ class ProfileScreen extends StatelessWidget {
             letterSpacing: 1.5,
           ),
         ),
-        const Text(
-          "MEMBRE VIP OR",
-          style: TextStyle(
+        Text(
+          status,
+          style: const TextStyle(
             color: Color(0xFFC5A358),
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -195,22 +164,26 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsGrid() {
+  Widget _buildStatsGrid(Map<String, dynamic> data) {
+    int totalGames = data['totalGames'] ?? 0;
+    int totalWins = data['totalWins'] ?? 0;
+    int rank = data['rank'] ?? 7;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.3),
+        color: Colors.black.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white10),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStatItem("PARTIES", "128"),
+          _buildStatItem("PARTIES", "$totalGames"),
           _buildDivider(),
-          _buildStatItem("VICTOIRES", "64"),
+          _buildStatItem("VICTOIRES", "$totalWins"),
           _buildDivider(),
-          _buildStatItem("RANG", "#7"),
+          _buildStatItem("RANG", "#$rank"),
         ],
       ),
     );
@@ -310,17 +283,65 @@ class ProfileScreen extends StatelessWidget {
         title: Text(
           title,
           style: TextStyle(
-            color: isDestructive ? Colors.redAccent : Colors.white.withOpacity(0.8),
+            color: isDestructive ? Colors.redAccent : Colors.white.withValues(alpha: 0.8),
             fontSize: 16,
           ),
         ),
-        trailing: Icon(Icons.chevron_right, color: Colors.white.withOpacity(0.2)),
+        trailing: Icon(Icons.chevron_right, color: Colors.white.withValues(alpha: 0.2)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15),
-          side: BorderSide(color: Colors.white.withOpacity(0.05)),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
         ),
-        tileColor: Colors.black.withOpacity(0.2),
+        tileColor: Colors.black.withValues(alpha: 0.2),
       ),
+    );
+  }
+
+  void _showLogoutConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1A0F0C),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFFC5A358), width: 1),
+          ),
+          title: const Text(
+            "Déconnexion",
+            style: TextStyle(color: Color(0xFFC5A358), fontFamily: 'Serif'),
+          ),
+          content: const Text(
+            "Êtes-vous sûr de vouloir quitter la table ?",
+            style: TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("ANNULER", style: TextStyle(color: Colors.white38)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await FirebaseAuth.instance.signOut();
+                if (context.mounted) {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (context) => const AuthScreen()),
+                    (route) => false,
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFC5A358),
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text("SE DÉCONNECTER", style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
     );
   }
 }

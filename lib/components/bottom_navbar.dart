@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/shop/shop_screen.dart';
+import '../screens/friends/friends_screen.dart';
 
 class BottomNavbar extends StatelessWidget {
   final int currentIndex;
@@ -24,7 +25,8 @@ class BottomNavbar extends StatelessWidget {
         children: [
           _buildNavItem(context, Icons.style, "LOBBY", currentIndex == 0, 0),
           _buildNavItem(context, Icons.shopping_bag, "BOUTIQUE", currentIndex == 1, 1),
-          _buildNavItem(context, Icons.account_circle, "PROFIL", currentIndex == 2, 2),
+          _buildNavItem(context, Icons.people, "AMIS", currentIndex == 2, 2),
+          _buildNavItem(context, Icons.account_circle, "PROFIL", currentIndex == 3, 3),
         ],
       ),
     );
@@ -41,6 +43,8 @@ class BottomNavbar extends StatelessWidget {
         } else if (index == 1) {
           nextScreen = const ShopScreen();
         } else if (index == 2) {
+          nextScreen = const FriendsScreen();
+        } else if (index == 3) {
           nextScreen = const ProfileScreen();
         } else {
           return;
